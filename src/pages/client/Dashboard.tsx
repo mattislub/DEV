@@ -12,16 +12,23 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
+import {
+  getProfile,
+  getSubscriptionsByUser,
+  getUnreadNotifications,
+  type LocalProfile,
+  type LocalSubscription,
+  type LocalNotification,
+} from '../../lib/localDatabase';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 export function Dashboard() {
   const { user } = useAuth();
   const { t, language } = useLanguage();
-  const [profile, setProfile] = useState<any>(null);
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [profile, setProfile] = useState<LocalProfile | null>(null);
+  const [subscriptions, setSubscriptions] = useState<LocalSubscription[]>([]);
+  const [notifications, setNotifications] = useState<LocalNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,25 +38,15 @@ export function Dashboard() {
   const loadData = async () => {
     if (!user) return;
 
-    const [profileRes, subsRes, notifsRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-      supabase
-        .from('subscriptions')
-        .select('*, products(*)')
-        .eq('user_id', user.id)
-        .eq('status', 'active'),
-      supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('read', false)
-        .order('created_at', { ascending: false })
-        .limit(5),
+    const [profileData, subsData, notifData] = await Promise.all([
+      getProfile(user.id),
+      getSubscriptionsByUser(user.id, { activeOnly: true }),
+      getUnreadNotifications(user.id, 5),
     ]);
 
-    setProfile(profileRes.data);
-    setSubscriptions(subsRes.data || []);
-    setNotifications(notifsRes.data || []);
+    setProfile(profileData);
+    setSubscriptions(subsData);
+    setNotifications(notifData);
     setLoading(false);
   };
 

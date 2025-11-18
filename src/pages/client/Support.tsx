@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Plus, MessageSquare } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
+import { getSupportTicketsByUser, type SupportTicket } from '../../lib/localDatabase';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 export function Support() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,13 +19,8 @@ export function Support() {
   const loadTickets = async () => {
     if (!user) return;
 
-    const { data } = await supabase
-      .from('support_tickets')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    setTickets(data || []);
+    const data = await getSupportTicketsByUser(user.id);
+    setTickets(data);
     setLoading(false);
   };
 

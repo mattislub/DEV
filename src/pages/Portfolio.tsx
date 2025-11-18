@@ -1,24 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Diamond, Code2, Calendar, BookOpen, ExternalLink } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-
-interface Project {
-  id: string;
-  title: string;
-  title_en: string;
-  description: string;
-  description_en: string;
-  category: string;
-  technologies: string[];
-  image_url?: string;
-  project_url?: string;
-  featured: boolean;
-}
+import { getPortfolioProjects, type PortfolioProject } from '../lib/localDatabase';
 
 export function Portfolio() {
   const { language } = useLanguage();
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<PortfolioProject[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -27,25 +14,10 @@ export function Portfolio() {
 
   async function fetchProjects() {
     try {
-      // Check if Supabase is properly configured
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.error('Supabase configuration missing. Please check your .env file.');
-        setProjects([]);
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('portfolio_projects')
-        .select('*')
-        .eq('published', true)
-        .order('sort_order', { ascending: true });
-
-      if (error) throw error;
-      setProjects(data || []);
+      const data = await getPortfolioProjects();
+      setProjects(data);
     } catch (error) {
       console.error('Error fetching projects:', error);
-      // Set empty array on error to prevent UI issues
       setProjects([]);
     } finally {
       setLoading(false);

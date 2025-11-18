@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Server, Globe, Shield } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
+import { getClientProductsByUser, type ClientProduct } from '../../lib/localDatabase';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 export function Products() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<ClientProduct[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,13 +19,8 @@ export function Products() {
   const loadProducts = async () => {
     if (!user) return;
 
-    const { data } = await supabase
-      .from('client_products')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    setProducts(data || []);
+    const data = await getClientProductsByUser(user.id);
+    setProducts(data);
     setLoading(false);
   };
 
