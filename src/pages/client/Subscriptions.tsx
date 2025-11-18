@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Package, Calendar, DollarSign, CheckCircle2, XCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
+import { getSubscriptionsByUser, type LocalSubscription } from '../../lib/localDatabase';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 export function Subscriptions() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [subscriptions, setSubscriptions] = useState<LocalSubscription[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,13 +19,8 @@ export function Subscriptions() {
   const loadSubscriptions = async () => {
     if (!user) return;
 
-    const { data } = await supabase
-      .from('subscriptions')
-      .select('*, products(*)')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    setSubscriptions(data || []);
+    const data = await getSubscriptionsByUser(user.id);
+    setSubscriptions(data);
     setLoading(false);
   };
 

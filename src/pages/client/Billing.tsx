@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Download, FileText, CreditCard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
+import { getInvoicesByUser, type LocalInvoice } from '../../lib/localDatabase';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 export function Billing() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<LocalInvoice[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,13 +19,8 @@ export function Billing() {
   const loadInvoices = async () => {
     if (!user) return;
 
-    const { data } = await supabase
-      .from('invoices')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    setInvoices(data || []);
+    const data = await getInvoicesByUser(user.id);
+    setInvoices(data);
     setLoading(false);
   };
 
